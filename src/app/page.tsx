@@ -374,7 +374,7 @@ export default function HomePage() {
 
           <div className="overflow-hidden rounded-lg border border-line bg-mist shadow-sm">
             <iframe
-              title={`Map showing ${business.name} in ${business.addressLocality}`}
+              title={`Map of Oxted, Surrey, the centre of the area ${business.name} covers`}
               src={business.mapEmbedUrl}
               width="100%"
               height="420"

@@ -21,8 +21,8 @@ export const business = {
   googleReviewUrl: "",
   googleProfileUrl: "",
   trustpilotUrl: "https://www.trustpilot.com/review/westerncars.co.uk",
-  mapUrl: "https://www.google.com/maps/search/?api=1&query=Lingfield%2C%20Surrey",
-  mapEmbedUrl: "https://www.google.com/maps?q=Lingfield%2C%20Surrey&output=embed",
+  mapUrl: "https://www.google.com/maps/search/?api=1&query=Oxted%2C%20Surrey",
+  mapEmbedUrl: "https://www.google.com/maps?q=Oxted%2C%20Surrey&z=11&output=embed",
 
   /**
    * Positioning: based in Lingfield, trading as Western Cars Oxted, covering

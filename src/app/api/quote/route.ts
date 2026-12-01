@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
+import { esc, rateLimited, sendMail } from "@/lib/mail";
 
-/**
- * Quote / contact form handler. Sends the enquiry by email through the
- * Microsoft Graph sendMail endpoint using app-only (client credentials) auth.
- * Secrets are server-side environment variables only — see .env.example.
- */
+/** Quote request handler: validates, then emails via Microsoft Graph. */
 
 const LIMITS = {
   name: 100,
@@ -20,44 +17,10 @@ const LIMITS = {
 } as const;
 type Key = keyof typeof LIMITS;
 
-// Best-effort per-instance rate limit: 5 requests per IP per 10 minutes.
-const hits = new Map<string, number[]>();
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 600_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 5;
-}
-
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-async function graphToken() {
-  const { MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET } = process.env;
-  if (!MS_TENANT_ID || !MS_CLIENT_ID || !MS_CLIENT_SECRET) {
-    throw new Error("Microsoft Graph is not configured");
-  }
-  const res = await fetch(
-    `https://login.microsoftonline.com/${encodeURIComponent(MS_TENANT_ID)}/oauth2/v2.0/token`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: MS_CLIENT_ID,
-        client_secret: MS_CLIENT_SECRET,
-        scope: "https://graph.microsoft.com/.default",
-        grant_type: "client_credentials",
-      }),
-    },
-  );
-  if (!res.ok) throw new Error(`token request failed (${res.status})`);
-  return ((await res.json()) as { access_token: string }).access_token;
-}
-
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  if (limited(ip)) {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  if (rateLimited(ip)) {
     return NextResponse.json(
       { error: "Too many requests. Please call us instead." },
       { status: 429 },
@@ -85,16 +48,13 @@ export async function POST(req: Request) {
     v[k] = val;
   }
   if (!v.name || !v.phone || !v.pickup || !v.destination || !v.date) {
-    return NextResponse.json({ error: "Please fill in the required fields." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Please fill in the required fields." },
+      { status: 400 },
+    );
   }
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) {
     return NextResponse.json({ error: "Email address looks wrong." }, { status: 400 });
-  }
-
-  const sender = process.env.MS_SENDER_EMAIL;
-  const to = process.env.CONTACT_TO_EMAIL ?? sender;
-  if (!sender || !to) {
-    return NextResponse.json({ error: "Email is not configured." }, { status: 503 });
   }
 
   const rows: [string, string][] = [
@@ -109,28 +69,18 @@ export async function POST(req: Request) {
     ["Notes", v.notes || "-"],
   ];
   const html = `<table cellpadding="6">${rows
-    .map(([k, val]) => `<tr><th align="left">${k}</th><td>${esc(val).replace(/\n/g, "<br>")}</td></tr>`)
+    .map(
+      ([k, val]) =>
+        `<tr><th align="left" valign="top">${k}</th><td>${esc(val).replace(/\n/g, "<br>")}</td></tr>`,
+    )
     .join("")}</table>`;
 
   try {
-    const token = await graphToken();
-    const res = await fetch(
-      `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(sender)}/sendMail`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: {
-            subject: `Website quote request from ${v.name.replace(/[\r\n]/g, " ")}`,
-            body: { contentType: "HTML", content: html },
-            toRecipients: [{ emailAddress: { address: to } }],
-            ...(v.email ? { replyTo: [{ emailAddress: { address: v.email } }] } : {}),
-          },
-          saveToSentItems: false,
-        }),
-      },
-    );
-    if (!res.ok) throw new Error(`sendMail failed (${res.status})`);
+    await sendMail({
+      subject: `Website quote request from ${v.name}`,
+      html,
+      replyTo: v.email || undefined,
+    });
   } catch (err) {
     console.error("[quote]", err instanceof Error ? err.message : err);
     return NextResponse.json(

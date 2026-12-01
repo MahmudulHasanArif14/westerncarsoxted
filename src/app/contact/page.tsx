@@ -6,6 +6,7 @@ import {
   SectionHead,
   WhatsAppIcon,
 } from "@/components/ui";
+import { ContactForm } from "@/components/contact-form";
 import { business } from "@/lib/business";
 import { breadcrumbSchema } from "@/lib/schema";
 
@@ -159,10 +160,23 @@ export default function ContactPage() {
       </Section>
 
       <Section>
+        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+          <SectionHead
+            eyebrow="MESSAGE US"
+            title="Send us a message"
+            lede="For quotes, account enquiries and anything that is not urgent. For a taxi now, call us."
+          />
+          <div className="rounded-lg border border-line bg-surface p-6 shadow-sm md:p-8">
+            <ContactForm />
+          </div>
+        </div>
+      </Section>
+
+      <Section>
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-stretch">
           <div className="overflow-hidden rounded-lg border border-line bg-mist shadow-sm">
             <iframe
-              title={`Map showing ${business.name} in ${business.addressLocality}`}
+              title={`Map of Oxted, Surrey, the centre of the area ${business.name} covers`}
               src={business.mapEmbedUrl}
               width="100%"
               height="420"

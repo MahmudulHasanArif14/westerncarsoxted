@@ -33,7 +33,7 @@ There is no office in Oxted; the base is Lingfield. Street address, postcode and
 
 ## Contact form
 
-`/api/quote` sends mail through Microsoft Graph. Copy `.env.example` to `.env.local` and fill in `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER_EMAIL`.
+`/api/quote` sends mail through Microsoft Graph. Copy `.env.example` to `.env.local` and fill in `MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_GRAPH_CLIENT_SECRET`, `MS_GRAPH_SENDER`.
 
 ## Logo
 
